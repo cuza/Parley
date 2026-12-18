@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The tabs of Parley ▸ Settings, the last one shown remembered.
 enum SettingsTab: String, CaseIterable {
-    case general, appearance, notifications, advanced
+    case general, appearance, notifications, aiTools, advanced
     static let key = "settingsTab"
     /// Every tab's width: the window keeps it and takes each tab's height, as macOS settings windows do.
     static let width: CGFloat = 520
@@ -18,6 +18,7 @@ struct SettingsView: View {
                 SettingsTab.appearance)
             Self.page(.notifications).tabItem { Label("Notifications", systemImage: "bell.badge") }.tag(
                 SettingsTab.notifications)
+            Self.page(.aiTools).tabItem { Label("AI Tools", systemImage: "sparkles") }.tag(SettingsTab.aiTools)
             Self.page(.advanced).tabItem { Label("Advanced", systemImage: "gearshape.2") }.tag(SettingsTab.advanced)
         }
     }
@@ -28,6 +29,7 @@ struct SettingsView: View {
             case .general: GeneralSettings()
             case .appearance: AppearanceSettings()
             case .notifications: NotificationsSettings()
+            case .aiTools: AIToolsSettings()
             case .advanced: AdvancedSettings()
             }
         }

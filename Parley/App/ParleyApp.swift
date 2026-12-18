@@ -3,7 +3,15 @@ import ParleyData
 import ParleyDomain
 import SwiftUI
 
+/// The app's start: its windows, or with `--mcp` the MCP server and no windows at all.
 @main
+enum AppEntry {
+    @MainActor static func main() {
+        if CommandLine.arguments.contains(MCPSettings.flag) { MCPLaunch.run() }
+        ParleyApp.main()
+    }
+}
+
 struct ParleyApp: App {
     @State private var store: ChatStore
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate

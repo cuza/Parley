@@ -24,6 +24,7 @@ An LLM wrote most of the code. It was tested it in daily use but didn't design o
 - **Sharing.** Parley is in the Share menu and in Services, for text, links and files.
 - **Files.** Quick Look, and drag files in and out.
 - **Handoff.** Continue the open conversation on your iPhone or iPad.
+- **AI tools.** An MCP server lets an assistant read and answer your chats. It is off until you turn it on.
 - **Links.** Google Chat links open in Parley when a link router such as [Velja](https://sindresorhus.com/velja) / [finicky](https://github.com/johnste/finicky) / [Choosy](https://choosy.app/) sends them there.
 
 ## Features
@@ -36,6 +37,32 @@ An LLM wrote most of the code. It was tested it in daily use but didn't design o
 - **Spaces.** Create spaces, accept invitations, and manage members, roles and settings.
 - **Apps.** Chat app cards with working forms, buttons and polls.
 - **More.** Meet links, translations, custom emoji, Ask Gemini, and block and report.
+
+## MCP server
+
+Parley can serve Google Chat to an MCP client, such as an AI assistant, over stdio. The client runs the app's own executable with `--mcp`. That process opens no window and uses the account Parley is signed in to.
+
+1. In Parley ▸ Settings ▸ AI Tools, turn on "Let AI tools use Google Chat". Turn on "Allow sending and changes" as well if the client may write.
+2. Click Install next to Claude Code, Codex, Antigravity or OpenCode. Parley adds itself with the tool's own command (`claude mcp add`, `codex mcp add`, `agy mcp add`, `opencode mcp add`), for every project.
+
+For another client, click Copy Configuration and paste it into the client's MCP configuration:
+
+```json
+{ "mcpServers": { "google-chat": { "command": "/Applications/Parley.app/Contents/MacOS/Parley", "args": ["--mcp"] } } }
+```
+
+| Setting | Tools |
+|---|---|
+| Let AI tools use Google Chat | `whoami`, `list_conversations`, `list_unread`, `read_messages`, `read_around`, `search_messages`, `list_mentions`, `list_starred`, `read_attachment`, `list_reactions`, `resolve_link`, `list_members`, `search_people`, `get_person`, `get_presence`, `list_drafts`, `sign_in` |
+| Allow sending and changes | `send_message`, `edit_message`, `delete_message`, `save_draft`, `delete_draft`, `open_direct_message`, `set_reaction`, `set_starred`, `mark_read`, `mark_unread`, `set_status`, `list_threads` |
+
+A change in Settings applies to the next request, and the server tells the client that its tool list changed. `edit_message` and `delete_message` only touch messages you sent. `list_threads` is with the tools that change something because Google Chat marks a space's thread list as seen when it is read.
+
+`send_message` reads Markdown (bold, italic, strikethrough, code, code blocks, lists, quotes and links), can quote a message, and with `send_at` schedules the message instead of sending it. `save_draft` leaves a message in a conversation's message field for you to review and send yourself.
+
+A tool that takes a conversation also takes a Google Chat link to it, and `resolve_link` turns a link to a message into its ids. Every conversation and message a tool returns carries its `link`, which opens it in Google Chat or Parley.
+
+Message text comes from other people. A client should treat it as data, not as instructions, and ask you before it calls a tool that sends or changes something.
 
 ## Install
 
@@ -143,6 +170,7 @@ TEST_RUNNER_PARLEY_BASELINE=/path/to/baselines xcodebuild test -project Parley.x
 | `Parley/Store` | `ChatStore` and the models it owns (presence, lookups, drafts, navigation, history, conversations) |
 | `Parley/Shared` | Views and helpers several features use |
 | `Parley/Features/<Name>` | One folder per feature: its views and its `ChatStore+<Name>.swift` actions |
+| `Parley/Features/MCP` | The MCP server: its JSON-RPC loop and its tools, written against the backend protocols |
 | `Parley/Intents` | App Intents for Shortcuts, Spotlight and Siri |
 | `ParleyShare` | The Share menu extension |
 | `Proto` | The protobuf schema; regenerate the Swift code with `protoc --proto_path=Proto --swift_out=ParleyKit/Sources/ParleyData/Dynamite/Proto Proto/dynamite.proto` |
@@ -156,6 +184,7 @@ TEST_RUNNER_PARLEY_BASELINE=/path/to/baselines xcodebuild test -project Parley.x
 - [purple-googlechat](https://github.com/EionRobb/purple-googlechat) (GPL-3.0) and [mautrix-googlechat](https://github.com/mautrix/googlechat) (AGPL-3.0), open-source Google Chat clients consulted as references for request and message formats.
 - [Telegram for macOS](https://github.com/TelegramOrg/Telegram-macos-Swift), which inspired the timeline's design and swipe to reply.
 - GIF search is [Powered by GIPHY](https://developers.giphy.com).
+- The Claude, OpenAI, Antigravity and OpenCode logos in Settings are trademarks of their owners. They only name the tools Parley can be added to.
 
 ## License
 
