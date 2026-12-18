@@ -221,7 +221,7 @@ extension MCPServer {
         if let thread = arguments["thread_id"]?.string.map({ ThreadID($0) }) {
             held["\(conversation.rawValue)|\(thread.rawValue)"] = nil
             var page = try await backend.messages(in: conversation, thread: thread, before: nil)
-            for _ in 0..<5 {  // ponytail: the newest pages of a thread only. A reply further back is not found.
+            for _ in 0..<5 {
                 if let found = page.messages.first(where: { $0.id == id }) { return found }
                 guard page.hasMore, let oldest = page.messages.map(\.createdAt).min() else { break }
                 page = try await backend.messages(in: conversation, thread: thread, before: oldest)

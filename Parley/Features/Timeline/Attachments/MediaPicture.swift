@@ -71,7 +71,6 @@ final class MediaPictureView: NSView {
         }
     }
 
-    // ponytail: synchronous on first show; move it to the decode step if a profile ever shows it.
     // Limited: NSCache holds its keys, here the pictures themselves, until it evicts the entry.
     /// One per picture, made once: the first frame shrunk to ~32 px, blurred, and kept for as long as the picture is.
     /// A few hundred microseconds, so it is made where it is first needed, on the main thread.

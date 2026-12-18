@@ -49,7 +49,6 @@ public actor DynamiteBackend: ChatBackend {
     var notifyLevel: [ConversationID: Dynamite_GroupNotificationSettings.Level] = [:]
     var markedUnread: Set<ConversationID> = []
     // A loaded message's attachments, chips (annotations not rebuilt from its text) and quote, re-sent on edit so they survive it.
-    // ponytail: kept for every loaded message with attachments or a quote, like `threads`; prune with them if memory ever matters.
     var attached: [MessageID: (text: String, annotations: [Dynamite_Annotation], quote: Dynamite_QuotedMessageRef?)] =
         [:]
     var seen: Set<MessageID> = []  // every message loaded here, so an edit knows whether it lacks what it keeps
@@ -231,7 +230,6 @@ public actor DynamiteBackend: ChatBackend {
         }
         if after.name != before.name || after.avatarURL != before.avatarURL { continuation.yield(.resync) }
     }
-    // ponytail: one get_members call per batch, no chunking; chunk if large accounts hit a server cap.
     /// Best effort: a failed lookup leaves names as "Unknown" rather than failing the caller.
     func resolve(_ ids: some Sequence<String>, bots: Bool = false) async {
         let missing = Set(ids).subtracting(people.keys).filter {

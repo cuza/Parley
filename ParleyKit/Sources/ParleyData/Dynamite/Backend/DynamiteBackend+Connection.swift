@@ -119,7 +119,7 @@ extension DynamiteBackend {
             return
         }
         do {
-            for _ in 0..<10 {  // ponytail: ≤ 20k events; past that a resync is cheaper anyway
+            for _ in 0..<10 {
                 let response = try await catchUpPage(from: from, size: 2000)
                 for event in response.events { await apply(event, live: false) }
                 if response.status == .completed { return }

@@ -59,7 +59,6 @@ extension DynamiteMapper {
                     icon: URL(string: response.bot.avatarURL).flatMap { $0.scheme == "https" ? $0 : nil }, round: false,
                     label: nil,
                     text: app, formatting: [TextStyleRange(style: .bold, start: 0, length: (app as NSString).length)]),
-                // ponytail: always the not-installed wording; Google Chat says "add <app> to this conversation" when I already have the app.
                 .text("To interactively preview this link, install \(app) and add it to this conversation.", []),
             ]
             if let open = ChatLink.url(message: id) { top.append(.links([Card.Link(title: "Install", url: open)])) }

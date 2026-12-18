@@ -78,7 +78,6 @@ extension ChatStore {
         }
     }
     private func reacted(_ id: MessageID, emoji: String, by person: PersonID, added: Bool) {
-        // ponytail: only reactions to my messages loaded here notify; fetch the message if older ones go unannounced.
         if !added { notifiedReactions.remove("\(id)#\(person)#\(emoji)") }  // added again later, it's news again
         let target = history.messages.first { $0.id == id }
         let whose = target == nil ? "not history.loaded" : target?.sender.id == me.id ? "mine" : "someone else's"
@@ -129,7 +128,6 @@ extension ChatStore {
             }
         }
         // A new message changes the threads listed on screen (Ask Gemini's home, the Threads pane): they read again.
-        // ponytail: one read per new message; debounce if a busy room with its Threads pane open makes this chatty.
         if isNew, message.conversationID == navigation.selectedID,
             history.threadSummaries[message.conversationID] != nil,
             navigation.pane(nil).threads || selected?.app == .gemini
@@ -181,7 +179,6 @@ extension ChatStore {
         {
             rooms.conversations[index].unread += 1
         }
-        // ponytail: one read receipt per pushed message; debounce if busy rooms make this chatty.
         if message.conversationID == openConversation, isAppActive(), !heldUnread.contains(message.conversationID) {
             coalesce("read/" + message.conversationID.rawValue) { await self.markRead(message.conversationID) }
         }

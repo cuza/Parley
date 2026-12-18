@@ -26,8 +26,6 @@ struct ParleyFocusFilter: SetFocusFilterIntent {
 
 /// What a Focus filter sets in Google Chat. The last one applied is kept on this Mac, so turning a Focus off takes back
 /// only what its filter set.
-// ponytail: a status changed by hand during the Focus is still cleared as it ends; compare with the current status
-// if that bites.
 struct FocusStatus: Codable, Equatable {
     var doNotDisturb = false
     var status: String?

@@ -97,7 +97,6 @@ extension ChatStore {
     /// Hides a message's dismissible cards (an app suggestion's "Don't install"), in Parley only, for good.
     func dismissCard(of message: Message) {
         let dismissed = defaults.stringArray(forKey: Self.dismissedCardsKey) ?? []
-        // ponytail: an ever-growing list of message ids; trim it if it ever gets long.
         if !dismissed.contains(message.id.rawValue) {
             defaults.set(dismissed + [message.id.rawValue], forKey: Self.dismissedCardsKey)
         }

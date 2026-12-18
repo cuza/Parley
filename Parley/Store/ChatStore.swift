@@ -98,8 +98,6 @@ final class ChatStore {
     @ObservationIgnored private var coalesced: [String: Task<Void, Never>] = [:]
     @ObservationIgnored private var coalesceAgain: Set<String> = []
     @ObservationIgnored var followAsked = ContinuousClock.now
-    // ponytail: in a busy space with replies in threads Home doesn't list, this reads the world every 5 s; listen for the
-    // topic's own update if that load shows.
     /// Google lists a reply's thread a moment after pushing the reply, so the read right after a push can miss it.
     @ObservationIgnored var followRecheck: Duration = .seconds(5)
     var dialog: OpenDialog?

@@ -172,7 +172,6 @@ extension ChatStore {
         }
         return found
     }
-    // ponytail: a retry no longer names the draft; if the send never reached Google, its draft comes back at the next launch.
     /// Uploads the echo's local files first, keeping each finished upload on the echo so a retry only redoes what failed.
     private func deliver(_ pending: Message, serverDraft: String? = nil) async {
         var pending = pending

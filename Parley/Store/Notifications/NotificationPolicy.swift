@@ -10,7 +10,6 @@ struct NotificationSettings: Equatable, Sendable {
     static let enabledKey = "notificationsEnabled"
     /// Bounce the Dock icon once per notification, as Slack offers it; off unless turned on.
     static let bounceKey = "bounceDockIcon"
-    // ponytail: one switch covers messages and reactions to mine; add a per-kind toggle if reaction banners prove noisy.
     var enabled = true
     static var current: NotificationSettings {
         NotificationSettings(enabled: UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true)
@@ -112,7 +111,6 @@ enum NotificationPolicy {
         else { return false }
         return call.call == .started && call.huddle != true
     }
-    // Phase 2 (PARLEY-193): the tests call it with these labels; a context struct would change every call.
     /// Someone else's reaction to a message I sent, as Google Chat words it, or nil when it shouldn't interrupt: notifications
     /// off, the conversation muted or set to "Don't notify", or the message on screen. Removals and repeats are the caller's.
     static func reaction(  // swiftlint:disable:this function_parameter_count

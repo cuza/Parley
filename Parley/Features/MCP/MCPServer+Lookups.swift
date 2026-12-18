@@ -59,7 +59,6 @@ extension MCPServer {
         for conversation in unread {
             let page = try await backend.messages(in: conversation.id, thread: nil, before: nil)
             held["\(conversation.id.rawValue)|"] = nil  // the backend's place moved to this page
-            // ponytail: the newest `unread` messages of the first page, at most 20. A longer backlog is read with read_messages.
             let newest = page.messages.sorted { $0.createdAt > $1.createdAt }.prefix(min(conversation.unread, 20))
             guard case .object(var json) = MCPJSON.conversation(conversation) else { continue }
             json["messages"] = .array(newest.map(MCPJSON.message))

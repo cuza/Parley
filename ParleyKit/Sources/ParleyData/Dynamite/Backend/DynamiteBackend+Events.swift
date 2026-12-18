@@ -169,7 +169,6 @@ extension DynamiteBackend {
             continuation.yield(.conversationMarkedUnread(id))
         } else {
             // Opening it elsewhere clears the mark without moving the read time: read, unless a newer message came.
-            // ponytail: newest counts thread replies too, so a reply after the read keeps it unread until a GROUP_VIEWED.
             markedUnread.remove(id)
             let newest = max(newest[id] ?? 0, latest[id] ?? 0)
             if newest > 0, (readUpTo[id] ?? 0) >= newest { continuation.yield(.readStateChanged(id, unread: 0)) }
@@ -320,7 +319,6 @@ extension DynamiteBackend {
         {
             item = event.worldItemLite
         } else {
-            // ponytail: a whole world read per event; use get_group if busy spaces make this chatty.
             do {
                 item = try await worldItems().0.first { DynamiteID.conversation($0.groupID) == id }
             } catch {

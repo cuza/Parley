@@ -100,7 +100,6 @@ extension DynamiteMapper {
         // A forward names the conversation it came from, where its id lives; a DM has no name.
         let forwarded = quoted.quoteType == .forward
         let source = forwarded ? DynamiteID.conversation(quoted.group.groupID) ?? conversation : conversation
-        // ponytail: quoted authors are not looked up; the name comes from people already resolved or the snapshot. Resolve them if "Unknown" shows up.
         let plain = TextStyleRange.plainWithEmoji(quotedText.text, quotedText.formatting)
         let quote = QuotedMessage(
             sender: people[id]?.name ?? (quoted.creator.name.isEmpty ? "Unknown" : quoted.creator.name),
@@ -338,8 +337,6 @@ extension DynamiteMapper {
         let text = custom?.text ?? emoji.unicode
         return text.isEmpty ? nil : (text, custom)
     }
-    // ponytail: Domain Reaction stores people; the wire gives a count, the own flag and (pushed) the reactors it lists.
-    // Filler IDs keep the count. Use real reactors everywhere when reaction details are fetched.
     private static func reaction(
         _ emoji: Dynamite_Emoji, count: Int, mine: Bool, reactors: [String] = [], selfID: String
     ) -> Reaction? {

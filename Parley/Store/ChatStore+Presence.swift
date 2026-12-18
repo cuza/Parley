@@ -39,14 +39,12 @@ extension ChatStore {
         } catch {
         }
     }
-    // ponytail: only the main window's conversation is watched; add the extra windows' ones if typing is wanted there too.
     func watchOpen() async {
         let open: Set<ConversationID> = navigation.selectedID.map { [$0] } ?? []
         guard open != presence.watching else { return }
         presence.watching = open
         await backend.watch(open)
     }
-    // ponytail: the 50 most recent 1:1 DMs; page through the rest if the sidebar shows more dots than that.
     /// Asks, in one batch, for everyone whose presence is over 60 s old among 1:1 partners and the open conversation's members.
     func refreshPresence() async {
         let partners = rooms.conversations.compactMap(partner).prefix(50)

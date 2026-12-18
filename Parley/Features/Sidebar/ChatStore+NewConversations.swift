@@ -8,7 +8,6 @@ extension ChatStore {
     func refreshInvitations(force: Bool = false) async {
         guard rooms.invitationsDue(at: now(), ttl: Self.invitationsTTL, force: force) else { return }
         rooms.invitationsFetched = now()
-        // ponytail: the directory's first page only; page through it if invitations past it go missing.
         guard let listed = try? await backend.searchSpaces(matching: "") else { return }
         let inSidebar = Set(rooms.conversations.map(\.id))
         rooms.invitations = listed.filter { $0.invited && !inSidebar.contains($0.id) }

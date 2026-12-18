@@ -76,7 +76,6 @@ enum MessageTextStyle {
             return stack
         }
     }
-    // Phase 2 (PARLEY-193): one switch over every style, to be split into a function per kind of style.
     /// Message text with its `TextStyleRange`s applied (ranges past the end are skipped), list bullets, and the quoted message on top.
     /// Blocks use TextKit 1 `NSTextBlock`s (borders, padding, backgrounds), which both the view and `measure` lay out.
     /// `scale` is View ▸ Bigger and Smaller's (`TextSize`); large emoji keep their size.

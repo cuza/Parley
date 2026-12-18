@@ -214,7 +214,6 @@ extension Attachment {
         return CGSize(width: max(60, imageWidth * scale).rounded(), height: max(60, imageHeight * scale).rounded())  // whole points, so edges land on pixels
     }
     var utType: UTType? { UTType(mimeType: contentType) }
-    // ponytail: the wire has no byte size; the chip shows the kind instead.
     /// A link to a video (YouTube), drawn with a play button over its picture.
     var isVideoLink: Bool { kind == .link && domain == "youtube.com" }
     /// Drawn as a card with a picture on top: link previews, Drive files, and uploaded files (their first page).
@@ -230,7 +229,6 @@ extension Attachment {
 }
 
 extension Attachment {
-    // ponytail: a card is cropped to fill 320 pt wide, so 640 pt covers all but extreme panoramas.
     /// The longer side, in pixels, that the timeline draws this picture at: the media frame, or the link card,
     /// on the sharpest screen attached.
     @MainActor var displayPixels: Int {

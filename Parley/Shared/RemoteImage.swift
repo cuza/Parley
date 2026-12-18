@@ -35,7 +35,6 @@ import AppKit
     static func preload(_ images: [(URL, NSImage)]) {
         for (url, image) in images { cache.setObject(image, forKey: url as NSURL) }
     }
-    // ponytail: concurrent requests for one URL each fetch; the session's in-memory URLCache absorbs most repeats.
     /// The sized rendition, or the original URL if that fails (the suffix is unverified live on every URL shape).
     static func image(_ url: URL, px: Int) async -> NSImage? {
         let key = sized(url, px: px)

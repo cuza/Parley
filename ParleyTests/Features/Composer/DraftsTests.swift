@@ -469,7 +469,6 @@ struct DraftSyncTests {
         #expect(store.drafting.server[Self.alex]?.id == "p1" && store.drafting.server[Self.alex]?.text == "mine")
     }
 
-    // The Drafts shortcut.
     @Test func theDraftsShortcutListsEveryDraftAndOpensOne() async throws {
         let (store, _) = await started(server: [
             ServerDraft(id: "s1", conversationID: "launch", text: "Notes", updatedAt: .now.addingTimeInterval(-60))

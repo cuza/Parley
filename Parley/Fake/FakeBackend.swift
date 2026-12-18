@@ -434,7 +434,6 @@ extension FakeBackend {
     func setHidden(_ hidden: Bool, for conversation: ConversationID) async throws {
         try await change(hidden ? "hide" : "unhide", conversation) { $0.hidden = hidden ? .now : nil }
     }
-    // ponytail: From, dates and images only; the other chips match everything here.
     func searchMessages(matching query: String, filters: SearchFilters, cursor: String?) -> SearchPage {
         SearchPage(
             messages: history.filter { message in

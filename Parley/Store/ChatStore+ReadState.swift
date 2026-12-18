@@ -46,7 +46,6 @@ extension ChatStore {
     func setRead(_ read: Bool, _ message: Message) async {
         if read { await markRead(message.conversationID) } else { await markUnread(from: message) }
     }
-    // ponytail: only threads Home lists unread; a reply while away in another open thread stays unread on the server.
     /// Back in Parley: the conversation and threads on screen are read, with what came while I was away.
     func appBecameActive() async {
         let threads = ([navigation.threadID] + navigation.panes.filter { $0.key != nil }.values.map(\.thread))

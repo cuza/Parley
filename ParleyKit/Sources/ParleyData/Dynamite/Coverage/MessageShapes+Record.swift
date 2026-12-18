@@ -34,8 +34,7 @@ extension MessageShapes {
             case 2:
                 guard let length = reader.varint(), let body = reader.take(Int(length)) else { return nil }
                 // Text first: printable UTF-8 is a leaf even if it would also read as a message, so a string's bytes
-                // never turn into field numbers. ponytail: a nested message that is all printable bytes (a single string
-                // field of 32+ characters) shows as a leaf; fine for telling shapes apart.
+                // never turn into field numbers.
                 if isText(body) {
                     parts.append("\(field):L\(body.count)")
                 } else if let inner = skeleton(body, path: here) {

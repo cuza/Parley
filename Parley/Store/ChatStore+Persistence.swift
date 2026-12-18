@@ -13,8 +13,7 @@ extension ChatStore {
         }
     }
     private func snapshot() -> LaunchSnapshot {
-        // A message still sending is saved as failed: after a quit, Retry sends it. ponytail: if it reached Google just before
-        // the quit, the failed copy shows beside the sent one until deleted.
+        // A message still sending is saved as failed: after a quit, Retry sends it.
         let saved = history.messages.map { message in
             var message = message
             if message.delivery == .pending { message.delivery = .failed }

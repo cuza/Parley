@@ -10,7 +10,6 @@ extension DynamiteBackend {
     public func scheduled() async throws -> [ServerDraft] {
         try await unsent(.scheduled, scope: 1).filter { $0.schedule != nil }
     }
-    // ponytail: stops after 10 pages; raise it if anyone keeps that many drafts.
     /// `list_unsent_messages` as Google Chat's start-up asks for each type: filter {type, 5: 0 for drafts, 1 for scheduled},
     /// an empty paging field, then each page's token.
     private func unsent(_ type: Dynamite_UnsentMessage.TypeEnum, scope: Int32) async throws -> [ServerDraft] {

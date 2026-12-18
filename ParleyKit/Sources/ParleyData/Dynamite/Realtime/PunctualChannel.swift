@@ -27,7 +27,6 @@ actor PunctualChannel {
         var backoff: @Sendable (Int) -> Duration = PunctualChannel.backoff
         /// Google Chat refreshes the channel's credentials every 240–280 s.
         var refresh: @Sendable () -> Duration = { .milliseconds(Int.random(in: 240_000...280_000)) }
-        // ponytail: a new registration by reopening at half the lease, instead of Google Chat's api/heartbeat; add that if reopening ever drops events.
         var renewAfter: @Sendable (Int) -> Duration = { .seconds($0 / 2) }
     }
 

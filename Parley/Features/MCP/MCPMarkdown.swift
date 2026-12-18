@@ -4,7 +4,6 @@ import ParleyDomain
 /// The Markdown a model writes, as Google Chat's text and formatting: `**bold**`, `*italic*` or `_italic_`,
 /// `~~strike~~`, `` `code` ``, fenced code blocks, `-` and `1.` lists, `>` quotes, `# headings` (sent bold, Google Chat
 /// has none) and `[label](https://…)` links. The marks leave the text; ranges are in UTF-16 units over what remains.
-// ponytail: a small subset, read line by line. Tables, images and nested quotes stay as typed.
 enum MCPMarkdown {
     static func parse(_ markdown: String) -> (text: String, formatting: [TextStyleRange]) {
         var out = ""

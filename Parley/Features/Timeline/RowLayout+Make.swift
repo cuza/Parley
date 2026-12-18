@@ -3,7 +3,6 @@ import ParleyDomain
 
 /// Computing a row's layout at one width.
 extension RowLayout {
-    // Phase 2 (PARLEY-193): one long pass over the row's parts, to be split into a function per part.
     /// Sender names show on the first bubble of a run in groups and spaces; avatars sit beside the run's last
     /// incoming bubble there (Telegram shows neither in one-to-one chats).
     /// `.plain` lays every message out as incoming in a space, with the avatar beside the run's first message.

@@ -53,7 +53,6 @@ enum BubblePalette {
         appearance.performAsCurrentDrawingAppearance { result = color.usingColorSpace(.sRGB) ?? color }
         return result
     }
-    // ponytail: a luminance cut, not a contrast ratio; WCAG's ratio prefers black even on Apple's blue.
     /// Black once the fill's relative luminance passes 0.45: white stays on Apple's blue, green and orange, as Messages
     /// draws them, and black goes on yellow and pale fills.
     static func ink(on fill: NSColor) -> NSColor {

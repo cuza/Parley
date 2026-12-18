@@ -48,7 +48,6 @@ extension DynamiteMapper {
                 let runStart = length
                 add(run.text, bold: bold || run.weight >= 2, styles: styles)  // 2 on button labels, 3 for the HTML's <b>
                 // A coloured run ("Open" in green) keeps its colour; grey runs take the text's own colour.
-                // ponytail: the light theme's colour in both themes; use `dark` too if a colour reads badly on dark.
                 let light = run.colorPair.light
                 if run.hasColorPair, !Self.grey(light), length > runStart {
                     colours.append(

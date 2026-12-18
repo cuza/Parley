@@ -183,7 +183,6 @@ public protocol LookupBackend: Sendable {
 
 /// Server drafts and scheduled messages, as Google Chat keeps them for every device.
 public protocol DraftsBackend: Sendable {
-    /// Every server draft.
     func drafts() async throws -> [ServerDraft]
     /// Creates the draft when its `id` is empty, else replaces its text and formatting; returns it as saved (id, update time).
     func saveDraft(_ draft: ServerDraft) async throws -> ServerDraft

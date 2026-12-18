@@ -71,7 +71,6 @@ extension RowLayout {
         return marked
     }
     /// Formatted once per date: every layout and every row view needs its message's time.
-    /// ponytail: a time zone or 12/24-hour change shows in newly formatted times only; key by both if it matters.
     private static func shortTime(_ date: Date) -> String {
         let key = NSNumber(value: date.timeIntervalSinceReferenceDate)
         if let cached = times.object(forKey: key) { return cached as String }

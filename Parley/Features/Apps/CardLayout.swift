@@ -181,7 +181,6 @@ enum CardLayout {
             }
         ) { $1 }
     }
-    // ponytail: past 1,000 pictures the file is cleared, not trimmed by use; an LRU if cards ever churn that much.
     private static func save(_ sizes: [URL: CGSize]) {
         guard let file = sizesFile else { return }
         let saved = Dictionary(

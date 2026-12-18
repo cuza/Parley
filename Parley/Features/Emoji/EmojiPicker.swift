@@ -25,8 +25,6 @@ enum EmojiCatalog {
         ("Activity", "basketball"),
         ("Travel & Places", "car"), ("Objects", "lightbulb"), ("Symbols", "heart"), ("Flags", "flag"),
     ]
-    // ponytail: block ranges only approximate the system picker's grouping (a few emoji land in a neighbouring
-    // category, and order is code point order); a bundled CLDR ordering would fix both if it ever matters.
     /// Unicode ranges and the category they go to, in display order; the first listed range claims a scalar. Anything
     /// unlisted is a symbol.
     private static let ranges: [(ClosedRange<UInt32>, Int)] = [
@@ -88,7 +86,6 @@ enum EmojiCatalog {
     ]
     /// Skin-tone swatches, lone regional indicator letters and hair components only make sense inside sequences.
     private static let parts: [ClosedRange<UInt32>] = [0x1F3FB...0x1F3FF, 0x1F1E6...0x1F1FF, 0x1F9B0...0x1F9B3]
-    // ponytail: skin tones and the 🧑‍💻-style professions aren't generated; add them from the same bases if wanted.
     /// People who also come as a man and a woman (a ZWJ sequence with ♂ or ♀), which follow them in the grid.
     private static let gendered: Set<UInt32> = [
         0x1F64D, 0x1F64E, 0x1F645, 0x1F646, 0x1F481, 0x1F64B, 0x1F9CF, 0x1F647, 0x1F926, 0x1F937, 0x1F46E, 0x1F575,

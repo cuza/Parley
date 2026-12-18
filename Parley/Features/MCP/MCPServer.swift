@@ -1,7 +1,6 @@
 import Foundation
 import ParleyDomain
 
-// ponytail: requests are answered one at a time, in order. Run tool calls concurrently if a slow one ever holds up others.
 /// Google Chat for an MCP client, over stdio: one JSON-RPC message per line in, one per line out. It runs in its own
 /// process (`Parley --mcp`) on the app's signed-in session, and offers only what Settings allows.
 actor MCPServer {

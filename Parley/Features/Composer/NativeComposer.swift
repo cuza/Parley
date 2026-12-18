@@ -117,7 +117,6 @@ struct NativeComposer: NSViewRepresentable {
     /// Shared with reactions: one most-used list, so the picker opens on the emoji I use anywhere.
     let usage: EmojiUsage
     init(usage: EmojiUsage = EmojiUsage()) { self.usage = usage }
-    // ponytail: custom emoji are not counted, so never in "Frequently Used"; EmojiUsage keys are plain strings.
     /// The picker for the emoji button: a pick replaces the selection (typed in, so it takes the typing style and the
     /// formatting after it moves along), is counted, closes the picker and gives the field back the focus.
     /// A custom emoji goes in as its picture.

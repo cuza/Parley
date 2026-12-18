@@ -165,8 +165,6 @@ extension NSImage {
             self.durations = durations
         }
     }
-    // ponytail: every frame stays decoded while its picture is in `ImageCache` (74 frames of 128 px are about 5 MB);
-    // decode at the drawn size if many animated emoji show at once.
     @MainActor private static let decoded = NSMapTable<NSBitmapImageRep, Frames>.weakToStrongObjects()
     @MainActor private static func frames(_ rep: NSBitmapImageRep) -> Frames {
         if let known = decoded.object(forKey: rep) { return known }

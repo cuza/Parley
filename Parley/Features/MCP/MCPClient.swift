@@ -63,7 +63,6 @@ enum MCPClient: String, CaseIterable, Identifiable {
         case .openCode: home.appending(path: ".config/opencode/opencode.json")
         }
     }
-    // ponytail: a text search, not a parse of each tool's format. Parse if it ever reports a wrong state.
     /// Whether the tool already runs this copy of Parley: its file names the server and this executable.
     func isInstalled(
         executable: String = Bundle.main.executablePath ?? "",
@@ -73,7 +72,6 @@ enum MCPClient: String, CaseIterable, Identifiable {
         return text.contains(Self.server) && text.contains(executable)
     }
 
-    // ponytail: a PATH set only in .zshrc is not seen. Run an interactive shell if someone's tool isn't found.
     /// Runs a command-line tool and throws what it printed when it fails. A Mac app doesn't get the shell's PATH, so a
     /// login shell finds the tool, helped by the folders these tools install to.
     static func run(_ tool: String, _ arguments: [String]) async throws {

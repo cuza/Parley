@@ -143,7 +143,6 @@ struct RowLayout: Equatable, Sendable {
         }
         if attachment.isCard {
             let cardWidth = min(320, maxWidth)
-            // ponytail: card text measured with AppKit's text-style fonts; SwiftUI's Text may differ by a point or two.
             let width = cardWidth - 20
             var height = attachment.cardImageHeight + 16
             height +=

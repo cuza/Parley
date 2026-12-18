@@ -269,7 +269,6 @@ extension DynamiteBackend {
         if let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize, size > Attachment.maxUploadBytes {
             throw AttachmentError.tooLarge(attachment.name)
         }
-        // ponytail: the whole file in one request (memory-mapped); chunk with `upload` commands if 200 MB proves too much.
         let bytes = try Data(contentsOf: file, options: .mappedIfSafe)
         guard !bytes.isEmpty else { throw AttachmentError.empty(attachment.name) }
         guard bytes.count <= Attachment.maxUploadBytes else { throw AttachmentError.tooLarge(attachment.name) }

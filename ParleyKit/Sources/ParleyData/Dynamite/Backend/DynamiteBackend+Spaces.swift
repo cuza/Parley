@@ -119,7 +119,6 @@ extension DynamiteBackend {
             customEmoji: caps.flatMap { $0.hasCanViewOrUseCustomEmojis ? $0.canViewOrUseCustomEmojis : nil })
     }
 
-    // ponytail: stops after 10 pages (1,000 members); raise it if a bigger space needs mentions of everyone.
     /// `list_members` as Google Chat's member-list sync sends it: joined members, 100 a page.
     public func members(of conversation: ConversationID) async throws -> [Person] {
         let group = try DynamiteID.group(conversation)

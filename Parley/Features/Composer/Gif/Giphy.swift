@@ -59,7 +59,7 @@ enum Giphy {
         return URLSession(configuration: config)
     }()
 
-    /// Trending when `query` is blank, else search. ponytail: first page only (25); page with `offset` if that runs short.
+    /// Trending when `query` is blank, else search.
     static func gifs(matching query: String, key: String, session: URLSession = Giphy.session) async throws -> [Gif] {
         let query = String(query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(50))  // GIPHY caps q at 50 chars
         var parts = URLComponents(string: "https://api.giphy.com/v1/gifs/\(query.isEmpty ? "trending" : "search")")!

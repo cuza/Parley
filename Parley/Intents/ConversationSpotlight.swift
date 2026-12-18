@@ -21,8 +21,6 @@ import ParleyDomain
     init(index: @escaping (Change, PersonID) async -> Void = ConversationSpotlight.apply) { self.index = index }
     func update(_ conversations: [Conversation], me: PersonID) async {
         let shown = conversations.filter { $0.hidden == nil }
-        // ponytail: recent activity isn't in the signature (it would re-index on every message), so a conversation's rank
-        // follows its pin at once and its recency from the next launch's rebuild.
         let signatures = Dictionary(
             shown.map { room in
                 (
@@ -70,8 +68,6 @@ import ParleyDomain
             }
             try? await index.indexAppEntities(first.map { SiriConversation($0, me: me) }, priority: 1)
             try? await index.indexAppEntities(rest.map { SiriConversation($0, me: me) })
-            // ponytail: everyone known again on each change, and someone who left every conversation stays until the next
-            // launch's rebuild; per-person diffing if the people list grows large.
             try? await index.indexAppEntities(
                 PersonEntity.known(in: change.all, me: me).map(SiriPerson.init)
                     + SiriPerson.recipients(change.conversations))

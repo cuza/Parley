@@ -5,7 +5,6 @@ import SwiftUI
 struct AdvancedSettings: View {
     @Environment(\.openWindow) private var openWindow
     var body: some View {
-        // ponytail: the count is read when Settings draws; it doesn't follow new messages while it is open.
         let kinds = MessageShapes.shared.withLock { $0.entries.count }
         Form {
             BlockedSection()
