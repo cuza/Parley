@@ -4,7 +4,7 @@ A native macOS client for Google Chat, written in Swift with SwiftUI and AppKit.
 
 Parley is an unofficial, independent project. It is not affiliated with or endorsed by Google. It uses the same private web API as Google Chat's web app, signed in with your own session. It stops working if Google changes that API. Use it with your own account.
 
-An LLM wrote most of the code. It was tested it in daily use but didn't design or review it line by line. Expect rough edges, and read the code before relying on it.
+An LLM wrote most of the code. I tested it in daily use but didn't design or review it line by line. Expect rough edges, and read the code before relying on it.
 
 ![Home in Parley, with recent conversations and followed threads](Screenshots/home.png)
 
