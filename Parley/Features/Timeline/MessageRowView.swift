@@ -465,7 +465,7 @@ extension MessageRowView {
                             guard let self, await !self.actions.openChatLink(link, url) else { return }
                             ChatLink.showRestricted(link, above: screen, in: window)
                         }
-                    }, browser: { NSWorkspace.shared.open($0) })
+                    }, browser: { if $0.isWebURL { NSWorkspace.shared.open($0) } })
             }
             .popUp(positioning: nil, at: NSPoint(x: 0, y: sourcesLink.bounds.maxY + 4), in: sourcesLink)
         }

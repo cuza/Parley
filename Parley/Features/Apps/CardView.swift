@@ -222,8 +222,12 @@ extension CardView {
                 }
                 .overlay {  // the row's on-click: anywhere on it (but its button) opens it
                     if let open {
-                        Link(destination: open) { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain).help(
-                            open.absoluteString)
+                        Button {
+                            openLink(open)
+                        } label: {
+                            Color.clear.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                            .help(open.absoluteString)
                     }
                 }
                 if let end {  // the end button, centred on the row, as web draws a poll's Vote
@@ -259,8 +263,12 @@ extension CardView {
                         Color.clear.contentShape(Rectangle())
                     }.buttonStyle(.plain)
                 } else {
-                    Link(destination: click.url) { Color.clear.contentShape(Rectangle()) }.buttonStyle(.plain).help(
-                        click.url.absoluteString)
+                    Button {
+                        openLink(click.url)
+                    } label: {
+                        Color.clear.contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                        .help(click.url.absoluteString)
                 }
             }
         }
@@ -443,7 +451,7 @@ extension CardView {
     }
     /// A menu item's choice: its link opens, or its action goes to the app.
     private func run(_ link: Card.Link) {
-        if let action = link.action { send(action, from: link) } else { openURL(link.url) }
+        if let action = link.action { send(action, from: link) } else { openLink(link.url) }
     }
     @ViewBuilder private func button(_ link: Card.Link) -> some View {
         let style = CardButtonStyle(link: link)
@@ -471,9 +479,18 @@ extension CardView {
             }
             .buttonStyle(style).disabled(pending != nil).help(help).accessibilityLabel(link.alt ?? link.title)
         } else {
-            Link(destination: link.url) { label(link) }.buttonStyle(style).help(help).accessibilityLabel(
+            Button {
+                openLink(link.url)
+            } label: {
+                label(link)
+            }.buttonStyle(style).help(help).accessibilityLabel(
                 link.alt ?? link.title)
         }
+    }
+    /// A link a card draws opens in the browser, and only when it is a web page.
+    private func openLink(_ url: URL) {
+        guard url.isWebURL else { return }
+        openURL(url)
     }
     /// The icon (a symbol, else its picture) and the title.
     private func label(_ link: Card.Link) -> some View {

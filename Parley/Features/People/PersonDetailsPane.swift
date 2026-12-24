@@ -57,7 +57,7 @@ struct PersonDetailsPane: View {
                             Task { do { try await store.message([shown]) } catch { store.report(error) } }
                         }
                     }
-                    if let email = shown.email, let mail = URL(string: "mailto:\(email)") {
+                    if let email = shown.email, let mail = Self.mailto(email) {
                         InfoPanel.action("Email", icon: "envelope", help: "Send an email to \(shown.name)") {
                             openURL(mail)
                         }
@@ -87,7 +87,7 @@ struct PersonDetailsPane: View {
                     } header: {
                         Text("Shared files")
                     } footer: {
-                        if let more = details.moreFiles { Link("Open Google Drive", destination: more) }
+                        if let more = details.moreFiles, more.isWebURL { Link("Open Google Drive", destination: more) }
                     }
                 }
             } else if loading {
@@ -121,7 +121,7 @@ struct PersonDetailsPane: View {
     /// An event, email or file: opens in the browser.
     private func item(_ item: PersonDetails.Item) -> some View {
         Button {
-            openURL(item.url)
+            openWeb(item.url)
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: Self.symbol(item.kind)).foregroundStyle(.secondary).frame(width: 20)
@@ -139,6 +139,18 @@ struct PersonDetailsPane: View {
         .contextMenu {
             Button("Copy Link") { ChatLink.copy(item.url) }
         }
+    }
+    /// An email address as a mail link, encoded rather than spliced into a string.
+    private static func mailto(_ email: String) -> URL? {
+        var components = URLComponents()
+        components.scheme = "mailto"
+        components.path = email
+        return components.url
+    }
+    /// A contact's event or file opens in the browser, and only when it is a web page.
+    private func openWeb(_ url: URL) {
+        guard url.isWebURL else { return }
+        openURL(url)
     }
     static func symbol(_ kind: PersonDetails.Item.Kind) -> String {
         switch kind {

@@ -372,6 +372,16 @@ struct CardEngineTests {
         #expect(RemoteImage.sized(proxy, px: 0) == proxy)
         #expect(RemoteImage.sized(proxy, px: 64) != proxy)
     }
+    /// A card's link is a web page or it is nothing: a crafted card can't hand `file:` or an app's scheme to LaunchServices.
+    @Test func aCardsLinkMustBeAWebPage() {
+        func onClick(_ url: String) -> Dynamite_CardOnClick {
+            .with { $0.openLink = .with { $0.originalURL = url } }
+        }
+        #expect(DynamiteMapper.openLink(onClick("https://example.com/plan")) == URL(string: "https://example.com/plan"))
+        #expect(DynamiteMapper.openLink(onClick("http://example.com/plan")) == URL(string: "http://example.com/plan"))
+        #expect(DynamiteMapper.openLink(onClick("file:///etc/passwd")) == nil)
+        #expect(DynamiteMapper.openLink(onClick("smb://server/share")) == nil)
+    }
 }
 
 extension NetworkTests { @Suite struct CardEngineBackendTests: NetworkSuite {} }

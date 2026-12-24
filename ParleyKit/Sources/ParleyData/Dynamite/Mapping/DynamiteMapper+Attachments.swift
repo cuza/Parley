@@ -5,7 +5,8 @@ extension DynamiteMapper {
     /// A Google Meet call, as the chip Google Chat shows: its status, opening the meeting.
     static func call(_ annotation: Dynamite_Annotation) -> Attachment? {
         // A video meeting, started from the composer or pasted as a link: Google Chat shows a card to join it.
-        if case .videoCallMetadata(let meeting)? = annotation.metadata, let url = URL(string: meeting.meetingSpace.url)
+        if case .videoCallMetadata(let meeting)? = annotation.metadata,
+            let url = URL(string: meeting.meetingSpace.url), url.isWebURL
         {
             return Attachment(name: "Join video meeting", kind: .call, url: url, call: .join)
         }
@@ -38,8 +39,8 @@ extension DynamiteMapper {
             case .missed: huddle ? "Huddle ended" : "Call missed"
             case .ended, .join: huddle ? "Huddle ended" : "Call ended"
             }
-        return Attachment(
-            name: name, kind: .call, url: URL(string: call.meeting.link.url), call: status, huddle: huddle ? true : nil)
+        let url = URL(string: call.meeting.link.url).flatMap { $0.isWebURL ? $0 : nil }
+        return Attachment(name: name, kind: .call, url: url, call: status, huddle: huddle ? true : nil)
     }
     static func isMeetCall(_ proto: Dynamite_Message) -> Bool {
         proto.annotations.contains { $0.gsuiteIntegrationMetadata.hasMeetCall }

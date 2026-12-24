@@ -509,8 +509,12 @@ extension DynamiteMapper {
     }
     /// A card action's link: the original target, else Google's redirect. Nil for actions that need Google Chat.
     static func openLink(_ onClick: Dynamite_CardOnClick) -> URL? {
-        guard onClick.hasOpenLink else { return nil }
-        return URL(string: onClick.openLink.originalURL.isEmpty ? onClick.openLink.url : onClick.openLink.originalURL)
+        guard onClick.hasOpenLink,
+            let url = URL(
+                string: onClick.openLink.originalURL.isEmpty ? onClick.openLink.url : onClick.openLink.originalURL),
+            url.isWebURL
+        else { return nil }
+        return url
     }
     static func strippingTags(_ html: String) -> String {
         let breaks = html.replacingOccurrences(of: "<br>", with: "\n", options: .caseInsensitive)
