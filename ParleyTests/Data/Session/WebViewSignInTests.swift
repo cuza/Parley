@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import WebKit
 
 @testable import ParleyData
 @testable import ParleyDomain
@@ -98,6 +99,24 @@ import Testing
         #expect(!stays("http://accounts.google.com/", link: false))
         #expect(!stays("mailto:someone@example.com"))
         #expect(!WebViewSignIn.isGoogleSignInHost("myaccounts.google.com"))
+    }
+    /// A host counts only when Google's name is the domain it's registered under: `accounts.google.evil.com` is not
+    /// Google's.
+    @Test func onlyGooglesOwnSignInHostsStay() {
+        for host in ["accounts.google.com", "accounts.google.co.uk", "accounts.google.com.br"] {
+            #expect(WebViewSignIn.isGoogleSignInHost(host), "\(host)")
+        }
+        for host in [
+            "accounts.google.evil.com", "accounts.google.evil.co.uk", "accounts.google.evil", "google.com.evil.com",
+        ] {
+            #expect(!WebViewSignIn.isGoogleSignInHost(host), "\(host)")
+        }
+    }
+    /// The private in-view policy is checked, not assumed: a changed WebKit value cancels instead of handing the page out.
+    @Test func thePrivateInViewPolicyIsValidated() {
+        let policy = WebViewSignIn.allowInView
+        #expect(policy != .allow && policy != .download && policy != .cancel)
+        #expect(policy.rawValue == WKNavigationActionPolicy.download.rawValue + 1)
     }
 
     @Test func sendsSafarisUserAgent() {

@@ -22,6 +22,12 @@ import ParleyDomain
 public let authLog = Logger(subsystem: "dev.cuza.Parley", category: "auth")
 
 extension SessionCookie {
+    /// Whether `domain` is one a Google session's cookies live on, leading dot or not. The one allowlist for cookies
+    /// read from the sign-in web view, sent with requests and taken from `Set-Cookie`.
+    static func isGoogleDomain(_ domain: String) -> Bool {
+        let bare = domain.lowercased().hasPrefix(".") ? String(domain.lowercased().dropFirst()) : domain.lowercased()
+        return bare == "google.com" || bare == "chat.google.com"
+    }
     func applies(to url: URL, now: Date = .now) -> Bool {
         guard let host = url.host?.lowercased(), !name.isEmpty, !value.isEmpty,
             !name.contains(where: { $0.isWhitespace || "=;\r\n".contains($0) }),
@@ -31,7 +37,7 @@ extension SessionCookie {
         else { return false }
         let domain = domain.lowercased()
         let bare = domain.hasPrefix(".") ? String(domain.dropFirst()) : domain
-        guard bare == "google.com" || bare == "chat.google.com" else { return false }
+        guard Self.isGoogleDomain(domain) else { return false }
         guard host == bare || (domain.hasPrefix(".") && host.hasSuffix("." + bare)) else { return false }
         let requestPath = url.path.isEmpty ? "/" : url.path
         let cookiePath = path.isEmpty ? "/" : path
@@ -53,10 +59,9 @@ extension SessionCookie {
         else { return cookies }
         var merged = cookies
         for cookie in HTTPCookie.cookies(withResponseHeaderFields: fields, for: url) {
-            let domain = cookie.domain.lowercased()
-            guard [".google.com", "chat.google.com", ".chat.google.com"].contains(domain) else { continue }
+            guard Self.isGoogleDomain(cookie.domain) else { continue }
             let index = merged.firstIndex {
-                $0.name == cookie.name && $0.domain.lowercased() == domain && $0.path == cookie.path
+                $0.name == cookie.name && $0.domain.lowercased() == cookie.domain.lowercased() && $0.path == cookie.path
             }
             // Max-Age=0 parses as an expiry of "now", so allow a second of slack.
             if let expiry = cookie.expiresDate, expiry.timeIntervalSinceNow < 1 {
@@ -132,11 +137,7 @@ extension SessionCookie {
 #endif
 
 /// The realtime channel's response body as it arrives.
-#if canImport(Darwin)
-    typealias ByteStream = URLSession.AsyncBytes
-#else
-    typealias ByteStream = AsyncThrowingStream<UInt8, any Error>
-#endif
+typealias ByteStream = AsyncThrowingStream<Data, any Error>
 
 /// Never follows redirects with manually attached cookies. No shared browser cookie jar.
 final class NoAuthRedirects: NSObject, URLSessionTaskDelegate, Sendable {
@@ -169,9 +170,11 @@ public actor WebSessionAuthorizer {
     private let session: URLSession
     private var xsrf: String?
     /// The bootstrap page load in flight: requests that find no token wait for it instead of each loading the page.
-    private var xsrfFetch: Task<(String, HTTPURLResponse), any Error>?
+    private var xsrfFetch: Task<Bootstrap, any Error>?
     private var generation = 0
     private var punctualBlock: String?  // the realtime registration from the last bootstrap page
+    /// The stored session, decoded once: every request and every Set-Cookie used to read and decode the Keychain item.
+    private var credentials: WebCredentials?
     #if canImport(Security)
         public init(vault: any SessionVault = KeychainSessionVault(), session: URLSession? = nil) {
             self.init(storingIn: vault, session: session)
@@ -232,22 +235,28 @@ public actor WebSessionAuthorizer {
         guard !userAgent.isEmpty, userAgent.count <= 1024, !userAgent.contains(where: { $0 == "\r" || $0 == "\n" })
         else { throw AuthFailure.invalidSession }
         var credentials = WebCredentials(cookies: cookies, userAgent: userAgent)
-        let (token, bootstrap) = try await fetchXSRF(credentials)
+        let bootstrap = try await fetchXSRF(credentials)
         guard current == generation else { throw CancellationError() }
         try Task.checkCancellation()
-        credentials.cookies = SessionCookie.merging(credentials.cookies, from: bootstrap)
+        credentials.cookies = SessionCookie.merging(credentials.cookies, from: bootstrap.response)
         try vault.write(JSONEncoder().encode(credentials))
-        xsrf = token
+        self.credentials = credentials
+        xsrf = bootstrap.token
+        punctualBlock = bootstrap.block
     }
     public func signOut() throws {
         generation += 1
         xsrf = nil
         xsrfFetch = nil
+        punctualBlock = nil
+        credentials = nil
         try vault.delete()
     }
     private func storedCredentials() throws -> WebCredentials {
+        if let credentials { return credentials }
         guard let data = try vault.read() else { throw AuthFailure.signInRequired }
         if let credentials = try? JSONDecoder().decode(WebCredentials.self, from: data), !credentials.cookies.isEmpty {
+            self.credentials = credentials
             return credentials
         }
         try signOut()
@@ -262,9 +271,20 @@ public actor WebSessionAuthorizer {
         let merged = SessionCookie.merging(credentials.cookies, from: response)
         guard merged != credentials.cookies else { return }
         credentials.cookies = merged
-        try? vault.write(JSONEncoder().encode(credentials))
+        do {
+            try vault.write(JSONEncoder().encode(credentials))
+            self.credentials = credentials
+        } catch {
+            self.credentials = nil  // the next request reads what is stored
+        }
     }
-    private func fetchXSRF(_ credentials: WebCredentials) async throws -> (String, HTTPURLResponse) {
+    /// What a bootstrap page carries: the Chat XSRF token, the realtime registration and the response with its cookies.
+    private struct Bootstrap: Sendable {
+        var token: String
+        var block: String?
+        var response: HTTPURLResponse
+    }
+    private func fetchXSRF(_ credentials: WebCredentials) async throws -> Bootstrap {
         var request = URLRequest(url: Self.bootstrapURL)
         let header = SessionCookie.header(credentials.cookies, for: Self.bootstrapURL)
         guard !header.isEmpty else { throw AuthFailure.signInRequired }
@@ -290,18 +310,18 @@ public actor WebSessionAuthorizer {
         guard response.statusCode == 200 else { throw AuthFailure.http(response.statusCode) }
         let page = String(decoding: data, as: UTF8.self)
         guard let token = Self.extractXSRF(page) else { throw AuthFailure.bootstrapTokenMissing }
-        punctualBlock = PunctualWire.registrationBlock(in: page)
-        return (token, response)
+        return Bootstrap(token: token, block: PunctualWire.registrationBlock(in: page), response: response)
     }
     /// The realtime (Punctual) registration from the bootstrap page, as JSON; `fresh` loads the page again.
     func punctualRegistration(fresh: Bool = false) async throws -> String? {
         guard fresh || punctualBlock == nil else { return punctualBlock }
         let current = generation
         do {
-            let (token, bootstrap) = try await fetchXSRF(try storedCredentials())
+            let bootstrap = try await fetchXSRF(try storedCredentials())
             guard current == generation else { throw CancellationError() }
-            xsrf = token
-            saveCookies(from: bootstrap, generation: current)
+            xsrf = bootstrap.token
+            punctualBlock = bootstrap.block
+            saveCookies(from: bootstrap.response, generation: current)
         } catch let failure as AuthFailure where failure.endsSession && current == generation {
             try signOut()
             throw failure
@@ -331,27 +351,52 @@ public actor WebSessionAuthorizer {
             text: { String(decoding: $0, as: UTF8.self) })
     }
     /// Streaming variant for the realtime channel: same checks, credentials and retry as `data(for:)`; returns once headers arrive.
+    /// The body comes in chunks rather than one element per byte, so a slow reader buffers far less.
     func bytes(for original: URLRequest) async throws -> (ByteStream, HTTPURLResponse) {
         try await perform(
             original,
             { [session] in
                 #if canImport(Darwin)
-                    try await session.bytes(for: $0)
+                    let (bytes, response) = try await session.bytes(for: $0)
+                    return (Self.chunks(bytes), response)
                 #else
                     try await streamBytes($0, configuration: session.configuration)
                 #endif
             },
-            text: { bytes in
+            text: { body in
                 var data = Data()
                 do {
-                    for try await byte in bytes {
-                        data.append(byte)
+                    for try await chunk in body {
+                        data.append(chunk)
                         if data.count >= 1 << 20 { break }
                     }
                 } catch {}
                 return String(decoding: data, as: UTF8.self)
             })
     }
+    #if canImport(Darwin)
+        /// `URLSession.AsyncBytes` as Data chunks, each one yield for the reader instead of one per byte.
+        static func chunks(_ bytes: URLSession.AsyncBytes) -> ByteStream {
+            AsyncThrowingStream { continuation in
+                let task = Task {
+                    var buffer = Data()
+                    buffer.reserveCapacity(16 << 10)
+                    do {
+                        for try await byte in bytes {
+                            buffer.append(byte)
+                            if buffer.count >= 16 << 10 {
+                                continuation.yield(buffer)
+                                buffer.removeAll(keepingCapacity: true)
+                            }
+                        }
+                        if !buffer.isEmpty { continuation.yield(buffer) }
+                        continuation.finish()
+                    } catch { continuation.finish(throwing: error) }
+                }
+                continuation.onTermination = { _ in task.cancel() }
+            }
+        }
+    #endif
     /// Why Google refused a request, for the log: the readable runs of its error body (its status names the problem),
     /// without addresses or cookie values, at most 300 characters.
     nonisolated static func reason(_ body: Data) -> String {
@@ -436,15 +481,16 @@ public actor WebSessionAuthorizer {
         guard xsrf == nil else { return }
         let fetch = xsrfFetch ?? Task { try await fetchXSRF(try storedCredentials()) }
         xsrfFetch = fetch
-        let result: (String, HTTPURLResponse)
+        let result: Bootstrap
         do { result = try await fetch.value } catch {
             if xsrfFetch == fetch { xsrfFetch = nil }
             throw error
         }
         if xsrfFetch == fetch { xsrfFetch = nil }
         guard current == generation else { throw CancellationError() }
-        xsrf = result.0
-        saveCookies(from: result.1, generation: current)
+        xsrf = result.token
+        punctualBlock = result.block
+        saveCookies(from: result.response, generation: current)
     }
     /// `original` with the session's cookies and the headers its host is signed with.
     private func signed(_ original: URLRequest, credentials: WebCredentials, signing: Signing?) throws -> URLRequest {
@@ -469,11 +515,7 @@ public actor WebSessionAuthorizer {
     /// treats as a lost session, so media follows redirects here: HTTPS only, at most five hops, cookies re-scoped per hop
     /// by `SessionCookie` (Google hosts only), no XSRF. `media` must not follow redirects itself (`NoAuthRedirects`).
     func mediaData(from start: URL, session media: URLSession) async throws -> Data {
-        guard let stored = try vault.read(),
-            let credentials = try? JSONDecoder().decode(WebCredentials.self, from: stored)
-        else {
-            throw AuthFailure.signInRequired
-        }
+        let credentials = try storedCredentials()
         var url = start
         for _ in 0..<5 {
             guard url.scheme == "https", url.user == nil, url.password == nil else {
@@ -502,11 +544,13 @@ public actor WebSessionAuthorizer {
         }
         throw AuthFailure.unexpectedResponse
     }
+    /// The generation of the session: anything cached for one session (`GoogleServices.key`) is stale in the next.
+    var sessionGeneration: Int { generation }
     /// Signs out when `failure` ends the session and the session is still the one the request was sent with.
     private func endSessionIfNeeded(_ failure: AuthFailure, at url: URL?, generation current: Int) throws {
         guard failure.endsSession, current == generation else { return }
         // Only the request that ended a stored session: path only, no query string.
-        if (try? vault.read()) != nil {
+        if credentials != nil {
             authLog.notice(
                 "Google ended the session at \(url?.path ?? "?", privacy: .public): \(String(describing: failure), privacy: .public)"
             )

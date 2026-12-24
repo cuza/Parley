@@ -5,9 +5,9 @@
     /// `URLSession.bytes(for:)` where Foundation doesn't have it (Linux, Windows): returns once the response headers
     /// arrive, then streams the body as it comes. Redirects are refused, as `NoAuthRedirects` does on Apple platforms.
     func streamBytes(_ request: URLRequest, configuration: URLSessionConfiguration) async throws -> (
-        AsyncThrowingStream<UInt8, any Error>, URLResponse
+        AsyncThrowingStream<Data, any Error>, URLResponse
     ) {
-        let (bytes, body) = AsyncThrowingStream<UInt8, any Error>.makeStream()
+        let (bytes, body) = AsyncThrowingStream<Data, any Error>.makeStream()
         let delegate = StreamingDelegate(body: body)
         let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         let task = session.dataTask(with: request)
@@ -26,9 +26,9 @@
     private final class StreamingDelegate: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         private let lock = NSLock()
         private var headers: CheckedContinuation<URLResponse, any Error>?  // guarded by lock
-        private let body: AsyncThrowingStream<UInt8, any Error>.Continuation
+        private let body: AsyncThrowingStream<Data, any Error>.Continuation
 
-        init(body: AsyncThrowingStream<UInt8, any Error>.Continuation) { self.body = body }
+        init(body: AsyncThrowingStream<Data, any Error>.Continuation) { self.body = body }
 
         func waitForHeaders(_ continuation: CheckedContinuation<URLResponse, any Error>) {
             lock.withLock { headers = continuation }
@@ -48,7 +48,7 @@
             completionHandler(.allow)
         }
         func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
-            for byte in data { body.yield(byte) }
+            body.yield(data)
         }
         func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: (any Error)?) {
             resumeHeaders(.failure(error ?? URLError(.badServerResponse)))  // no-op once the headers came

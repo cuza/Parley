@@ -49,6 +49,8 @@ enum GoogleServiceError: Error, Equatable {
 actor GoogleServices {
     private let authorizer: WebSessionAuthorizer
     private var key: String?
+    /// The session the cached key belongs to: a sign-out and another sign-in invalidate it.
+    private var keyGeneration: Int?
     private let log = Logger(subsystem: "dev.cuza.Parley", category: "google")
     init(authorizer: WebSessionAuthorizer) { self.authorizer = authorizer }
 
@@ -87,11 +89,13 @@ actor GoogleServices {
     }
     /// The web client's API key, from the Chat page's registration block (the realtime channel reads the same page).
     private func apiKey(fresh: Bool) async throws -> String {
-        if !fresh, let key { return key }
+        let generation = await authorizer.sessionGeneration
+        if !fresh, let key, keyGeneration == generation { return key }
         guard let block = try await authorizer.punctualRegistration(fresh: fresh),
             let registration = PunctualWire.Registration(block)
         else { throw GoogleServiceError.unexpectedReply }
         key = registration.apiKey
+        keyGeneration = generation
         return registration.apiKey
     }
 }
