@@ -49,7 +49,9 @@ struct SharedContentSection: View {
     @ViewBuilder private func showInChat(_ item: SharedContent.Item) -> some View {
         if item.messageID != nil { Button("Show in Chat") { Task { await store.showShared(item, in: room.id) } } }
     }
-    private func open(_ link: Attachment) { if let url = link.url { NSWorkspace.shared.open(url) } }
+    private func open(_ link: Attachment) {
+        if let url = link.url, url.isWebURL { NSWorkspace.shared.open(url) }
+    }
     private func row(_ item: SharedContent.Item) -> some View {
         HStack(spacing: 10) {
             Image(

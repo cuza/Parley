@@ -19,11 +19,11 @@ extension Shared {
     /// Files inside an app container (photos and data the extension wrote) are copied out first, since the extension's
     /// container is cleaned up on its own schedule; files shared from Finder stay where they are.
     init?(link: URL) {
-        guard link.scheme?.hasPrefix("parley") == true, link.host() == "share",
+        guard link.scheme?.lowercased() == "parley", link.host() == "share",
             let name = URLComponents(url: link, resolvingAgainstBaseURL: false)?.queryItems?.first(where: {
                 $0.name == "pasteboard"
             })?.value,
-            name.hasPrefix(ShareHandOff.pasteboardPrefix)
+            ShareHandOff.isHandOff(name)
         else { return nil }
         let pasteboard = NSPasteboard(name: .init(name))
         defer { pasteboard.releaseGlobally() }

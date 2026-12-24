@@ -111,7 +111,7 @@ private let log = Logger(subsystem: "dev.cuza.Parley", category: "notifications"
     {
         switch action {
         case Self.replyAction: await store.reply(text ?? "", conversation: conversation, thread: thread)
-        case Self.joinAction: if let join { NSWorkspace.shared.open(join) }
+        case Self.joinAction: if let join, join.isWebURL { NSWorkspace.shared.open(join) }
         case UNNotificationDefaultActionIdentifier:
             NSApplication.shared.activate()
             await store.open(conversation: conversation, thread: thread)

@@ -242,7 +242,7 @@ import UniformTypeIdentifiers
     /// Opens Quick Look on `attachment` (a link opens in the browser instead).
     func preview(_ attachment: Attachment) {
         guard preparePreview(attachment) else {
-            if let url = attachment.url { NSWorkspace.shared.open(url) }
+            if let url = attachment.url, url.isWebURL { NSWorkspace.shared.open(url) }
             return
         }
         if let responder, let view = responder as? NSView { view.window?.makeFirstResponder(responder) }
@@ -371,11 +371,7 @@ final class AttachmentHostView: NSHostingView<AttachmentView> {
         guard mouseDown != nil, let attachment, bounds.contains(convert(event.locationInWindow, from: nil)) else {
             return
         }
-        if let files {
-            files.preview(attachment)
-        } else if attachment.opensInBrowser, let url = attachment.url {
-            NSWorkspace.shared.open(url)
-        }
+        files?.preview(attachment)
     }
     override func menu(for event: NSEvent) -> NSMenu? {
         guard let row = superview as? MessageRowView, row.row != nil else { return nil }

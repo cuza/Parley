@@ -213,4 +213,15 @@ struct AttachmentMappingTests: MapperFixtures {
         proto.annotations = [Dynamite_Annotation()]
         #expect(DynamiteMapper.message(proto, in: "dm/a", selfID: "me", people: people) == nil)  // no text, only metadata: a system event
     }
+    /// A call's join link is a web page or it is nothing: a crafted call can't hand its scheme to LaunchServices.
+    @Test func aCallsJoinLinkMustBeAWebPage() throws {
+        func call(_ url: String) -> Dynamite_Annotation {
+            .with {
+                $0.gsuiteIntegrationMetadata.meetCall.meeting.link.url = url
+            }
+        }
+        #expect(try attachments([call("https://meet.google.com/abc-defg-hij")]).attachments.first?.url != nil)
+        #expect(try attachments([call("file:///etc/passwd")]).attachments.first?.url == nil)
+        #expect(try attachments([call("slack://channel")]).attachments.first?.url == nil)
+    }
 }

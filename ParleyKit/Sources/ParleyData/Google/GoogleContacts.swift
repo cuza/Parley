@@ -188,7 +188,7 @@ struct ContactRecent: ContactsRequest {
     func reply(_ payload: Any) throws -> [PersonDetails.Item] {
         (JSPB.field(JSPB.field(payload, 1), 1) as? [Any] ?? []).compactMap { item in
             guard let kind = JSPB.field(item, 1) as? Int, kind == 1 || kind == 2,
-                let url = (JSPB.field(item, 2) as? String).flatMap(URL.init(string:)),
+                let url = (JSPB.field(item, 2) as? String).flatMap(URL.init(string:)), url.isWebURL,
                 let title = JSPB.field(item, 3) as? String
             else { return nil }
             return .init(
@@ -207,10 +207,14 @@ struct ContactFiles: ContactsRequest {
     func reply(_ payload: Any) throws -> PersonDetails {
         let files: [PersonDetails.Item] = (JSPB.field(payload, 1) as? [Any] ?? []).compactMap { file in
             guard let title = JSPB.field(file, 1) as? String,
-                let url = (JSPB.field(file, 2) as? String).flatMap(URL.init(string:))
+                let url = (JSPB.field(file, 2) as? String).flatMap(URL.init(string:)), url.isWebURL
             else { return nil }
             return .init(kind: .file, title: title, url: url, date: date(JSPB.field(JSPB.field(file, 4), 1)))
         }
-        return PersonDetails(files: files, moreFiles: (JSPB.field(payload, 2) as? String).flatMap(URL.init(string:)))
+        return PersonDetails(
+            files: files,
+            moreFiles: (JSPB.field(payload, 2) as? String).flatMap(URL.init(string:)).flatMap {
+                $0.isWebURL ? $0 : nil
+            })
     }
 }
