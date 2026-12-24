@@ -12,6 +12,7 @@ import Testing
         /// Captures in order; the last one repeats.
         var captures: [Result<WebCredentials, Error>] = [.failure(AuthFailure.chatNotOpen)]
         var starts = 0, closes = 0, captured = 0
+        var reachedChat = false
         func start() async throws {
             starts += 1
             if let startError { throw startError }
@@ -27,14 +28,23 @@ import Testing
     }
     private actor FakeSessions: SessionImporter {
         var failures: [Error] = []
+        var signOutError: Error?
+        /// Holds an import until the test lets it finish, as a slow bootstrap does.
+        var importDelay: Duration?
         private(set) var imported: [[SessionCookie]] = []
         private(set) var signOuts = 0
         func failNext(_ errors: [Error]) { failures = errors }
+        func setSignOutError(_ error: Error?) { signOutError = error }
+        func setImportDelay(_ delay: Duration?) { importDelay = delay }
         func signIn(cookies: [SessionCookie], userAgent: String) async throws {
+            if let importDelay { try? await Task.sleep(for: importDelay) }
             if !failures.isEmpty { throw failures.removeFirst() }
             imported.append(cookies)
         }
-        func signOut() async throws { signOuts += 1 }
+        func signOut() async throws {
+            signOuts += 1
+            if let signOutError { throw signOutError }
+        }
     }
     private final class Clock { var now = Date(timeIntervalSince1970: 1_000_000) }
     private static let session = WebCredentials(
@@ -227,9 +237,11 @@ import Testing
 extension SignInFlowTests {
     private final class FakeRenewer: SessionRenewing {
         var result: Result<WebCredentials, Error> = .success(SignInFlowTests.session)
+        var delay: Duration?
         var renewals = 0
         func renew() async throws -> WebCredentials {
             renewals += 1
+            if let delay { try await Task.sleep(for: delay) }
             return try result.get()
         }
     }
@@ -257,5 +269,51 @@ extension SignInFlowTests {
         #expect(await sessions.imported.isEmpty)
         let (plain, _) = self.flow(FakeBrowser(), FakeSessions())  // no renewer: nothing to try
         #expect(!(await plain.renewSilently()))
+    }
+    /// A cancel while the import is finishing must not leave the Keychain entry behind.
+    @Test func aSignOutDuringFinishingRemovesTheImportedSession() async {
+        let browser = FakeBrowser()
+        let sessions = FakeSessions()
+        browser.captures = [.success(Self.session)]
+        await sessions.setImportDelay(.milliseconds(200))
+        let (flow, _) = flow(browser, sessions)
+        flow.start()
+        while flow.phase != .finishing { await Task.yield() }
+        flow.cancel()
+        await flow.task?.value
+        #expect(flow.phase == .idle)
+        #expect(await sessions.signOuts >= 1)
+    }
+    /// The manual fallback counts from Chat loading, not from the first session import: Google Chat without the cookies
+    /// it needs still offers it.
+    @Test func theManualFallbackAppearsOnceChatLoadedWithoutASession() async {
+        let browser = FakeBrowser()
+        browser.reachedChat = true
+        browser.captures = [.failure(AuthFailure.chatNotOpen)]
+        let (flow, _) = flow(browser, FakeSessions(), pauses: 15)
+        flow.start()
+        await flow.task?.value
+        #expect(flow.offerManual)
+    }
+    /// A Keychain that refuses the deletion must not keep Google's cookies in the sign-in store.
+    @Test func signingOutClearsTheBrowsersGoogleDataEvenWhenTheKeychainFails() async {
+        let browser = FakeBrowser()
+        let sessions = FakeSessions()
+        await sessions.setSignOutError(CocoaError(.fileReadNoPermission))
+        let (flow, _) = flow(browser, sessions)
+        await #expect(throws: CocoaError.self) { try await flow.signOut() }
+        #expect(browser.forgets == 1 && flow.phase == .idle)
+    }
+    @Test func aSignOutCancelsARenewalInFlight() async {
+        let sessions = FakeSessions()
+        let renewer = FakeRenewer()
+        renewer.delay = .seconds(60)
+        let (flow, _) = flow(FakeBrowser(), sessions)
+        flow.renewer = renewer
+        let renewing = Task { await flow.renewSilently() }
+        while renewer.renewals == 0 { await Task.yield() }
+        try? await flow.signOut()
+        #expect(await renewing.value == false)
+        #expect(await sessions.imported.isEmpty)
     }
 }

@@ -40,12 +40,15 @@ public protocol SessionVault: Sendable {
     func start() async throws
     /// Throws `AuthFailure.chatNotOpen` until a Google Chat page is open.
     func captureSession() async throws -> WebCredentials
+    /// Whether Google Chat itself has loaded, even if its session cookies are still missing.
+    var reachedChat: Bool { get }
     func close()
     /// Deletes everything the sign-in window stored, so the next sign-in starts fresh.
     func forget() async
 }
 extension SignInBrowser {
     func forget() async {}
+    var reachedChat: Bool { false }
 }
 
 /// What a read check against Google Chat found.

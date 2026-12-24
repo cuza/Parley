@@ -30,6 +30,9 @@ final class SignInFlow {
     @ObservationIgnored var now: () -> Date = { .now }
     @ObservationIgnored var pause: () async throws -> Void = { try await Task.sleep(for: .seconds(1.5)) }
     @ObservationIgnored private(set) var task: Task<Void, Never>?
+    @ObservationIgnored private var renewal: Task<WebCredentials, any Error>?
+    /// Bumped by a cancel or a new flow: an import or renewal that finishes afterwards must not restore the session.
+    @ObservationIgnored private var generation = 0
     @ObservationIgnored private let browser: any SignInBrowser
     @ObservationIgnored private let importer: any SessionImporter
     @ObservationIgnored private var chatSince: Date?
@@ -41,6 +44,7 @@ final class SignInFlow {
 
     func start() {
         guard !busy else { return }
+        generation += 1
         error = nil
         offerManual = false
         chatSince = nil
@@ -48,6 +52,9 @@ final class SignInFlow {
         task = Task { await run() }
     }
     func cancel() {
+        generation += 1
+        renewal?.cancel()
+        renewal = nil
         task?.cancel()
         browser.close()
         if busy { phase = .idle }
@@ -68,12 +75,22 @@ final class SignInFlow {
         guard let renewer, !busy else { return false }
         if !force, let lastRenewal, now().timeIntervalSince(lastRenewal) < Self.renewalSpacing { return false }
         lastRenewal = now()
+        let current = generation
         do {
-            let credentials = try await renewer.renew()
+            let renewing = Task { try await renewer.renew() }
+            renewal = renewing
+            let credentials = try await renewing.value
+            renewal = nil
+            guard current == generation else { return false }
             try await importer.signIn(cookies: credentials.cookies, userAgent: credentials.userAgent)
+            guard current == generation else {
+                try? await importer.signOut()  // signed out while the import finished
+                return false
+            }
             authLog.notice("Session renewed silently")
             return true
         } catch {
+            renewal = nil
             authLog.notice("Silent renewal failed: \(Self.kind(error), privacy: .public)")
             return false
         }
@@ -81,9 +98,10 @@ final class SignInFlow {
     /// Removes the stored session and the sign-in window's data; the caller returns the app to the welcome screen.
     func signOut() async throws {
         cancel()
-        try await importer.signOut()
+        defer { phase = .idle }
+        // The browser's Google cookies go even when the Keychain is locked: a later sign-in starts from Google's page.
         await browser.forget()
-        phase = .idle
+        try await importer.signOut()
     }
 
     private func run() async {
@@ -113,19 +131,25 @@ final class SignInFlow {
     }
     /// One capture and import; nil once signed in or when another attempt is already finishing.
     private func attempt() async -> Error? {
+        if browser.reachedChat { chatSince = chatSince ?? now() }
         do {
             let credentials = try await browser.captureSession()
             chatSince = chatSince ?? now()
             guard phase == .waiting else { return nil }
+            let current = generation
             phase = .finishing
             do {
                 try await importer.signIn(cookies: credentials.cookies, userAgent: credentials.userAgent)
             } catch {
+                guard !(error is CancellationError) else { return nil }
                 authLog.notice("Sign-in: Google Chat refused the new session: \(Self.kind(error), privacy: .public)")
                 if phase == .finishing { phase = .waiting }
                 return error
             }
-            guard phase == .finishing else { return nil }  // cancelled meanwhile
+            guard phase == .finishing, current == generation else {
+                try? await importer.signOut()  // cancelled while bootstrapping: the Keychain entry it wrote goes
+                return nil
+            }
             browser.close()
             error = nil
             offerManual = false

@@ -17,7 +17,7 @@ extension NetworkTests.AuthStreamingTests {
         let auth = WebSessionAuthorizer(vault: try Self.storedSession(), session: AuthStubProtocol.session(exchange))
         let (stream, response) = try await auth.bytes(for: URLRequest(url: Self.channelURL))
         var body: [UInt8] = []
-        for try await byte in stream { body.append(byte) }
+        for try await chunk in stream { body += chunk }
         #expect(response.statusCode == 200 && body == Array("hello".utf8))
         #expect(exchange.requests.count == 4)
     }

@@ -10,8 +10,15 @@ final class CountingVault: SessionVault, @unchecked Sendable {
     private let lock = NSLock()
     private var value: Data?
     private var count = 0
+    private var countReads = 0
     var writes: Int { lock.withLock { count } }
-    func read() -> Data? { lock.withLock { value } }
+    var reads: Int { lock.withLock { countReads } }
+    func read() -> Data? {
+        lock.withLock {
+            countReads += 1
+            return value
+        }
+    }
     func write(_ data: Data) {
         lock.withLock {
             value = data
@@ -78,6 +85,19 @@ extension NetworkTests.AuthCookieUpdateTests {
                 "EVIL=x; Domain=evil.com; Path=/, YT=x; Domain=.youtube.com; Path=/, SID=hijack; Domain=.evilgoogle.com; Path=/"
             ))
         #expect(merged == [Self.sid])
+    }
+    /// A cookie Google sets for its bare domain is the session's too: one allowlist, dot or no dot.
+    @Test func setCookieForGooglesBareDomainIsStored() {
+        let merged = SessionCookie.merging([Self.sid], from: Self.response("NID=2; Domain=google.com; Path=/"))
+        #expect(merged.map(\.name) == ["SID", "NID"])
+    }
+    /// Requests carry the decoded session: the Keychain is read once, not on every request.
+    @Test func theSessionIsDecodedOnce() async throws {
+        let vault = try Self.stored([Self.sid])
+        let exchange = StubExchange([Self.xsrfReply, .init(), .init(), .init()])
+        let auth = WebSessionAuthorizer(vault: vault, session: AuthStubProtocol.session(exchange))
+        for _ in 0..<3 { _ = try await auth.data(for: URLRequest(url: Self.apiURL)) }
+        #expect(vault.reads == 1)
     }
     @Test func rpcSetCookieIsPersistedOncePerChange() async throws {
         let vault = try Self.stored([Self.sid, Self.sidcc])

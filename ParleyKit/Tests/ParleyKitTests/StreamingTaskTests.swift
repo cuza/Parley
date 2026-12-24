@@ -32,15 +32,15 @@
         override func stopLoading() {}
     }
 
-    private func stream(_ name: String) async throws -> (AsyncThrowingStream<UInt8, any Error>, URLResponse) {
+    private func stream(_ name: String) async throws -> (AsyncThrowingStream<Data, any Error>, URLResponse) {
         let config = URLSessionConfiguration.ephemeral
         config.protocolClasses = [StreamStub.self]
         return try await streamBytes(URLRequest(url: URL(string: "https://stub.test/\(name)")!), configuration: config)
     }
 
-    private func collect(_ bytes: AsyncThrowingStream<UInt8, any Error>) async throws -> [UInt8] {
+    private func collect(_ chunks: AsyncThrowingStream<Data, any Error>) async throws -> [UInt8] {
         var all: [UInt8] = []
-        for try await byte in bytes { all.append(byte) }
+        for try await chunk in chunks { all += chunk }
         return all
     }
 

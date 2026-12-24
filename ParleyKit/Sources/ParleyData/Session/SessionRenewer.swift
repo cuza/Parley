@@ -67,7 +67,7 @@
         /// Google's sign-in pages that need the user (account chooser, password, challenges); its pass-through redirects
         /// (ServiceLogin with a live account, CheckCookie, SetOSID) carry on by themselves.
         static func wantsUser(_ url: URL) -> Bool {
-            guard let host = url.host()?.lowercased(), host.hasPrefix("accounts.google.") else { return false }
+            guard let host = url.host()?.lowercased(), WebViewSignIn.isGoogleSignInHost(host) else { return false }
             let path = url.path().lowercased()
             return ["/signin", "/v3/signin", "/challenge", "/accountchooser", "/servicelogin/identifier"].contains {
                 path.hasPrefix($0)

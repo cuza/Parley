@@ -269,10 +269,12 @@ actor PunctualChannel {
             let (stream, _) = try await authorizer.bytes(for: request)
             var reader = WebChannelWire.FrameReader()
             var frames = 0
-            for try await byte in stream {
-                for frame in try reader.feed(byte) {
-                    frames += 1
-                    try await handle(frame)
+            for try await chunk in stream {
+                for byte in chunk {
+                    for frame in try reader.feed(byte) {
+                        frames += 1
+                        try await handle(frame)
+                    }
                 }
             }
             guard frames > 0 else { throw PunctualError.malformed }  // an empty long poll would loop at network speed

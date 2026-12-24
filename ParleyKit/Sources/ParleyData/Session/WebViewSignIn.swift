@@ -48,6 +48,7 @@
         public private(set) var presented = false
         /// Google has handed the session to Google Chat: its website (which doesn't support this web view) stays hidden.
         public private(set) var handingOff = false
+        public var reachedChat: Bool { handingOff }
         /// Google's Workspace access check refused the sign-in (Context-Aware Access). Its page stays (it names the requirement
         /// that failed) and the sheet's header says what it means: its advice to use Chrome doesn't help here.
         public private(set) var blocked = false
@@ -113,10 +114,7 @@
 
         /// Only cookies Google Chat requests can carry.
         static func sessionCookies(_ cookies: [HTTPCookie]) -> [SessionCookie] {
-            cookies.map(SessionCookie.init).filter {
-                let domain = $0.domain.lowercased()
-                return ["google.com", ".google.com", "chat.google.com", ".chat.google.com"].contains(domain)
-            }
+            cookies.map(SessionCookie.init).filter { SessionCookie.isGoogleDomain($0.domain) }
         }
         /// Google has finished the hand-off: a Google account cookie plus Google Chat's own OSID and COMPASS.
         static func hasSession(_ cookies: [SessionCookie], now: Date = .now) -> Bool {
@@ -139,10 +137,23 @@
         /// through its URL scheme from here, clicked or not.
         static func opensInBrowser(_ url: URL) -> Bool { ["http", "https"].contains(url.scheme?.lowercased() ?? "") }
         static func isGoogleSignInHost(_ host: String) -> Bool {
-            let host = host.lowercased()
-            return host.hasPrefix("accounts.google.")
-                || ["accounts.youtube.com", "chat.google.com", "mail.google.com"].contains(host)
+            let labels = host.lowercased().split(separator: ".")
+            guard labels.count >= 3, labels[0] == "accounts", labels[1] == "google" else {
+                return ["accounts.youtube.com", "chat.google.com", "mail.google.com"].contains(host.lowercased())
+            }
+            // Country hosts (google.co.uk, google.com.br) are Google's too, as long as the domain it's registered
+            // under is google's: accounts.google.evil.com and accounts.google.evil.co.uk name someone else's. The suffix
+            // must be a real one (com or a country), so accounts.google.evil is not Google's either.
+            let suffix =
+                labels.count >= 4 && Self.secondLevelSuffixes.contains(String(labels[labels.count - 2])) ? 2 : 1
+            let tail = labels.suffix(suffix)
+            let knownSuffix = tail.first == "com" || tail.first!.count == 2
+            return knownSuffix && labels[labels.count - suffix - 1] == "google"
         }
+        /// The labels a country's domain is registered under (`co.uk`, `com.br`): the one public-suffix rule needed.
+        private static let secondLevelSuffixes: Set<String> = [
+            "co", "com", "net", "org", "gov", "edu", "ac", "or", "ne",
+        ]
         /// Safari's user agent, which Google Chat requires of the session's requests.
         static func safariUserAgent(version: String?) -> String {
             let version =
@@ -157,9 +168,14 @@
             Bundle(path: "/Applications/Safari.app")?.infoDictionary?["CFBundleShortVersionString"] as? String
         }
         /// Allow, without letting macOS hand the page to an app that claims the link (such as a Safari web app of
-        /// Google Chat), which would interrupt the sign-in. WebKit's value one past `.download`.
-        static let allowInView =
-            WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.download.rawValue + 1) ?? .allow
+        /// Google Chat), which would interrupt the sign-in. WebKit's value one past `.download`; without that private
+        /// policy (a value WebKit changes or rejects), the page is cancelled rather than handed to another app.
+        static let allowInView: WKNavigationActionPolicy = {
+            guard let inView = WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.download.rawValue + 1),
+                inView != .download, inView != .allow
+            else { return .cancel }
+            return inView
+        }()
 
         // MARK: WebKit
 
